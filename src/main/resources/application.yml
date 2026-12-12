@@ -54,7 +54,7 @@ app:
       from: ${OTP_FROM_EMAIL:${app.site.contact-email}}
   # Public identity of the site and the NGO behind it. Rename the site here only.
   site:
-    name: ${SITE_NAME:Isha Sangha}
+    name: ${SITE_NAME:Sadhaka Sangha}
     tagline: ${SITE_TAGLINE:A community of meditators, volunteers and seekers}
     contact-email: ${SITE_CONTACT_EMAIL:hello@example.org}
     organization:
