@@ -16,4 +16,7 @@ public interface ObjectStore {
 
     /** The file, or null when it does not exist. */
     Resource get(String path);
+
+    /** Removes the file. Does nothing when it does not exist. */
+    void delete(String path) throws IOException;
 }

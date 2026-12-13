@@ -61,6 +61,19 @@ public class ImageStorage {
         return key != null && KEY.matcher(key).matches() && key.startsWith(userId + "-") && store.exists(FOLDER + key);
     }
 
+    /** Deletes the file when the key is well-formed; returns false when the store reported an error. */
+    public boolean delete(String key) {
+        if (key == null || !KEY.matcher(key).matches()) {
+            return true;
+        }
+        try {
+            store.delete(FOLDER + key);
+            return true;
+        } catch (IOException ex) {
+            return false;
+        }
+    }
+
     public Resource load(String key) {
         if (key == null || !KEY.matcher(key).matches()) {
             throw new NotFoundException("Image not found");

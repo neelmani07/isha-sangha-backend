@@ -26,6 +26,8 @@ public class UserAuthService {
     private static final Duration OTP_RESEND_COOLDOWN = Duration.ofSeconds(30);
     private static final int MAX_OTPS_PER_HOUR = 5;
     private static final int MAX_ATTEMPTS = 5;
+    static final String TERMS_REQUIRED =
+            "Please agree to the Terms of Use and Privacy Policy, and confirm you are 18 or older, to create an account.";
 
     private final AppUserRepository appUserRepository;
     private final EmailOtpRepository emailOtpRepository;
@@ -52,13 +54,13 @@ public class UserAuthService {
     }
 
     @Transactional
-    public AuthResponse loginWithGoogle(String credential) {
+    public AuthResponse loginWithGoogle(String credential, boolean termsAccepted) {
         GoogleIdentityService.GoogleProfile profile = googleIdentityService.verify(credential);
         String email = normalize(profile.email());
 
         AppUser user = appUserRepository.findByGoogleSubject(profile.subject())
                 .or(() -> appUserRepository.findByEmailIgnoreCase(email))
-                .orElseGet(() -> newUser(email));
+                .orElseGet(() -> newUser(email, termsAccepted));
 
         user.setGoogleSubject(profile.subject());
         if (user.getName() == null || user.getName().isBlank()) {
@@ -68,7 +70,7 @@ public class UserAuthService {
             user.setAvatarUrl(profile.pictureUrl());
         }
 
-        return signIn(user);
+        return signIn(user, termsAccepted);
     }
 
     @Transactional
@@ -100,8 +102,13 @@ public class UserAuthService {
     }
 
     @Transactional(noRollbackFor = UnauthorizedException.class)
-    public AuthResponse verifyOtp(String rawEmail, String code) {
+    public AuthResponse verifyOtp(String rawEmail, String code, boolean termsAccepted) {
         String email = normalize(rawEmail);
+        // Checked before the code is used up, so a member who forgot the tick box can retry with the same code.
+        AppUser existing = appUserRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (existing == null && !termsAccepted) {
+            throw new BusinessException(TERMS_REQUIRED);
+        }
         EmailOtp otp = emailOtpRepository.findFirstByEmailAndConsumedAtIsNullOrderByCreatedAtDesc(email)
                 .orElseThrow(() -> new UnauthorizedException("Code is invalid or has expired. Request a new one."));
 
@@ -116,8 +123,8 @@ public class UserAuthService {
         }
 
         otp.setConsumedAt(now);
-        AppUser user = appUserRepository.findByEmailIgnoreCase(email).orElseGet(() -> newUser(email));
-        return signIn(user);
+        AppUser user = existing != null ? existing : newUser(email, termsAccepted);
+        return signIn(user, termsAccepted);
     }
 
     @Transactional(readOnly = true)
@@ -127,16 +134,22 @@ public class UserAuthService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
     }
 
-    private AuthResponse signIn(AppUser user) {
+    private AuthResponse signIn(AppUser user, boolean termsAccepted) {
         if (!user.isActive()) {
             throw new UnauthorizedException("This account has been disabled");
+        }
+        if (termsAccepted && user.getTermsAcceptedAt() == null) {
+            user.setTermsAcceptedAt(Instant.now());
         }
         user.setLastLoginAt(Instant.now());
         AppUser saved = appUserRepository.save(user);
         return new AuthResponse(jwtService.generate(saved), toResponse(saved));
     }
 
-    private static AppUser newUser(String email) {
+    private static AppUser newUser(String email, boolean termsAccepted) {
+        if (!termsAccepted) {
+            throw new BusinessException(TERMS_REQUIRED);
+        }
         AppUser user = new AppUser();
         user.setEmail(email);
         user.setActive(true);

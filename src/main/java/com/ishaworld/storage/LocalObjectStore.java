@@ -36,6 +36,11 @@ public class LocalObjectStore implements ObjectStore {
         return Files.exists(file) ? new FileSystemResource(file) : null;
     }
 
+    @Override
+    public void delete(String path) throws IOException {
+        Files.deleteIfExists(resolve(path));
+    }
+
     private Path resolve(String path) {
         Path resolved = root.resolve(path).normalize();
         if (!resolved.startsWith(root)) {

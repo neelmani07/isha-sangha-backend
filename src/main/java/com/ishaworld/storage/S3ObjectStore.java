@@ -11,6 +11,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -64,6 +65,16 @@ public class S3ObjectStore implements ObjectStore {
                 return false;
             }
             throw ex;
+        }
+    }
+
+    @Override
+    public void delete(String path) throws IOException {
+        try {
+            // S3 and R2 answer a delete of a missing key with success, so no existence check is needed.
+            client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(path).build());
+        } catch (S3Exception ex) {
+            throw new IOException("Delete from storage failed", ex);
         }
     }
 

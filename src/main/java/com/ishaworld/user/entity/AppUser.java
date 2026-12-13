@@ -31,4 +31,8 @@ public class AppUser extends BaseEntity {
 
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
+
+    /** When the member agreed to the Terms and Privacy Policy and confirmed they are 18 or older. */
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
 }

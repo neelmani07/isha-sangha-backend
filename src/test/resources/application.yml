@@ -10,6 +10,8 @@ spring:
     enabled: false
 
 app:
+  scheduling:
+    enabled: false
   site:
     name: Test Site
     contact-email: test@example.org

@@ -35,7 +35,7 @@ public class UserAuthController {
 
     @PostMapping("/google")
     ApiResponse<AuthResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
-        return ApiResponse.success(userAuthService.loginWithGoogle(request.credential()));
+        return ApiResponse.success(userAuthService.loginWithGoogle(request.credential(), Boolean.TRUE.equals(request.termsAccepted())));
     }
 
     @PostMapping("/otp/request")
@@ -55,7 +55,7 @@ public class UserAuthController {
         if (!rateLimiter.tryAcquire("otp-verify:" + http.getRemoteAddr(), 30, Duration.ofMinutes(10))) {
             throw new TooManyRequestsException("Too many attempts. Please wait a few minutes and try again.");
         }
-        return ApiResponse.success(userAuthService.verifyOtp(request.email(), request.code()));
+        return ApiResponse.success(userAuthService.verifyOtp(request.email(), request.code(), Boolean.TRUE.equals(request.termsAccepted())));
     }
 
     @GetMapping("/me")
